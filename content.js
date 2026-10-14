@@ -166,9 +166,8 @@ function getGitHubBranches() {
   if (!match) return null;
 
   // New React UI: header holds two branch links, base first, then head (being merged)
-  const links = document.querySelectorAll(
-    '[class*="PullRequestHeaderBranches-module__branches"] a[class*="PullRequestBranchName"]'
-  );
+  // Class names are CSS-module hashed and change, so match the stable Primer class
+  const links = document.querySelectorAll('a[class*="prc-BranchName-BranchName"][href*="/tree/"]');
   if (links.length >= 2) {
     const refName = (a) => {
       const m = a.getAttribute("href").match(/^\/([^/]+)\/([^/]+)\/tree\/(.+)$/);

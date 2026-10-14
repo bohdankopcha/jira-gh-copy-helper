@@ -65,3 +65,5 @@ In `content.js`, find `getGitHubData()`. It tries two strategies:
 
 1. **DOM selectors** — the list of `querySelector` calls at the top of the function. Inspect the PR title element and update selectors if needed.
 2. **`<title>` tag fallback** — parses the browser tab title (format: `"Title by author · Pull Request #123 · org/repo"`). This is more stable but will break if GitHub changes their title format.
+
+For the branch shortcuts (`Option+C` / `Shift+Option+C`), find `getGitHubBranches()`. It reads the base and head branch links from the PR header (the first two `a[class*="prc-BranchName-BranchName"]` links, base first). GitHub hashes its own CSS-module class names, so match on the stable `prc-` (Primer) class or the `/tree/` href rather than hashed names. If that breaks, it falls back to the legacy `.commit-ref` selectors.
