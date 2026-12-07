@@ -1,18 +1,18 @@
 # jira-gh-copy-helper
 
-Chrome/Arc extension that copies Jira ticket and GitHub PR/Issue titles as formatted links.
+Chrome/Arc extension that copies Jira ticket, GitHub PR/Issue and Bitbucket PR titles as formatted links.
 
 ## What it does
 
-When you're on a Jira ticket or GitHub PR/Issue page, press:
+When you're on a Jira ticket, GitHub PR/Issue or Bitbucket PR page, press:
 
 - **`Cmd+C`** — copies a rich text link (paste into Slack, Notion, etc. and it becomes a clickable link)
 - **`Cmd+Shift+C`** — copies a markdown link
 
-On a GitHub PR page, you can also copy the branch range (handy for re-creating a PR via URL):
+On a GitHub or Bitbucket PR page, you can also copy the branch range (handy for re-creating a PR via URL):
 
 - **`Option+C`** — copies `<base>...<head>`
-- **`Shift+Option+C`** — copies `<repo url>/compare/<base>...<head>`
+- **`Shift+Option+C`** — copies the compare URL: `<repo url>/compare/<base>...<head>` on GitHub, `<repo url>/branches/compare/<head>%0D<base>` on Bitbucket
 
 (`Alt+C` / `Shift+Alt+C` on Windows.) For PRs from forks the head is `owner:branch`.
 
@@ -28,6 +28,10 @@ If you have text selected on the page, standard copy behavior is preserved.
 - Rich: `[#123] Some updates` (clickable link)
 - Markdown: `[[#123] Some updates](https://github.com/org/repo/pull/123)`
 
+**Bitbucket** (e.g. on `https://bitbucket.org/workspace/repo/pull-requests/123/overview`):
+- Rich: `#123: Some updates` (clickable link)
+- Markdown: `[#123: Some updates](https://bitbucket.org/workspace/repo/pull-requests/123)`
+
 ## Installation
 
 1. Clone this repo
@@ -36,7 +40,7 @@ If you have text selected on the page, standard copy behavior is preserved.
 4. Click **Load unpacked**
 5. Select the repo folder
 
-The extension auto-activates on `*.atlassian.net` and `github.com` pages.
+The extension auto-activates on `*.atlassian.net`, `github.com` and `bitbucket.org` pages.
 
 ## Updating
 
@@ -67,3 +71,7 @@ In `content.js`, find `getGitHubData()`. It tries two strategies:
 2. **`<title>` tag fallback** — parses the browser tab title (format: `"Title by author · Pull Request #123 · org/repo"`). This is more stable but will break if GitHub changes their title format.
 
 For the branch shortcuts (`Option+C` / `Shift+Option+C`), find `getGitHubBranches()`. It reads the base and head branch links from the PR header (the first two `a[class*="prc-BranchName-BranchName"]` links, base first). GitHub hashes its own CSS-module class names, so match on the stable `prc-` (Primer) class or the `/tree/` href rather than hashed names. If that breaks, it falls back to the legacy `.commit-ref` selectors.
+
+### Fixing Bitbucket
+
+In `content.js`, `getBitbucketData()` reads the PR title from the page `<h1>`, falling back to the `<title>` tag (`"Title — RepoName — Bitbucket"`). `getBitbucketBranches()` reads the two branch names inside `[data-qa="pr-branches-and-state-styles"]`, source first. Bitbucket's CSS class names are hashed, so don't match on them.

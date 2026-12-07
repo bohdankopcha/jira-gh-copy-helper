@@ -8,8 +8,9 @@ document.addEventListener("keydown", (e) => {
     const t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
 
-    if (window.location.hostname !== "github.com") return;
-    const branches = getGitHubBranches();
+    const host = window.location.hostname;
+    if (host !== "github.com" && host !== "bitbucket.org") return;
+    const branches = host === "github.com" ? getGitHubBranches() : getBitbucketBranches();
     if (!branches) {
       showToast("Error", "Could not find PR branches on this page");
       return;
@@ -18,7 +19,7 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
 
     const range = `${branches.base}...${branches.head}`;
-    const text = e.shiftKey ? `${branches.repoUrl}/compare/${range}` : range;
+    const text = e.shiftKey ? branches.compareUrl : range;
     navigator.clipboard.writeText(text).then(() => {
       showToast(e.shiftKey ? "Compare URL" : "Branches", text);
     });
@@ -60,6 +61,7 @@ function getPageData() {
 
   if (host.endsWith("atlassian.net")) return getJiraData();
   if (host === "github.com") return getGitHubData();
+  if (host === "bitbucket.org") return getBitbucketData();
 
   return null;
 }
@@ -179,7 +181,7 @@ function getGitHubBranches() {
     return {
       base: refName(links[0]),
       head: refName(links[1]),
-      repoUrl: `${window.location.origin}/${match[1]}/${match[2]}`,
+      compareUrl: `${window.location.origin}/${match[1]}/${match[2]}/compare/${refName(links[0])}...${refName(links[1])}`,
     };
   }
 
@@ -199,7 +201,53 @@ function getGitHubBranches() {
   return {
     base,
     head,
-    repoUrl: `${window.location.origin}/${match[1]}/${match[2]}`,
+    compareUrl: `${window.location.origin}/${match[1]}/${match[2]}/compare/${base}...${head}`,
+  };
+}
+
+// --- Bitbucket ---
+
+// /workspace/repo/pull-requests/123, optionally followed by /overview, /diff, etc.
+function matchBitbucketPR() {
+  return window.location.pathname.match(/^\/([^/]+\/[^/]+)\/pull-requests\/(\d+)/);
+}
+
+function getBitbucketData() {
+  const match = matchBitbucketPR();
+  if (!match) return null;
+
+  const [, repo, number] = match;
+
+  // <title> format: "Title — RepoName — Bitbucket"
+  const title =
+    document.querySelector("h1")?.textContent.trim() ||
+    document.title.match(/^(.+) — .+? — Bitbucket$/)?.[1];
+  if (!title) return null;
+
+  return {
+    label: `#${number}: ${title}`,
+    url: `${window.location.origin}/${repo}/pull-requests/${number}`,
+  };
+}
+
+function getBitbucketBranches() {
+  const match = matchBitbucketPR();
+  if (!match) return null;
+
+  // PR header lists the source branch first, then the destination.
+  // The aria-hidden span holds the bare name, without the "Branch: " prefix.
+  const names = [
+    ...document.querySelectorAll('[data-qa="pr-branches-and-state-styles"] [role="button"] [aria-hidden="true"]'),
+  ].map((el) => el.textContent.trim()).filter(Boolean);
+  if (names.length < 2) return null;
+
+  const [head, base] = names;
+
+  return {
+    base,
+    head,
+    // Bitbucket puts the source first, separated by an encoded carriage return
+    compareUrl: `${window.location.origin}/${match[1]}/branches/compare/${head}%0D${base}`,
   };
 }
 

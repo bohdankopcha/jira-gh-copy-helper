@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Jira & GitHub Copy Helper",
-  "version": "1.2",
-  "description": "Copy Jira/GitHub ticket links with Cmd+C and GitHub PR branch ranges/compare URLs with Option+C",
+  "name": "Jira, GitHub & Bitbucket Copy Helper",
+  "version": "1.3",
+  "description": "Copy Jira/GitHub/Bitbucket links with Cmd+C and PR branch ranges/compare URLs with Option+C",
   "permissions": ["clipboardWrite"],
   "content_scripts": [
     {
@@ -11,6 +11,10 @@
     },
     {
       "matches": ["https://github.com/*"],
+      "js": ["content.js"]
+    },
+    {
+      "matches": ["https://bitbucket.org/*"],
       "js": ["content.js"]
     }
   ],
